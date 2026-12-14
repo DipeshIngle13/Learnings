@@ -1,41 +1,7 @@
-## S: Single Responsibility Principle:- A class should have one reason to change.
-
-# BAD: violates SRP
-# class Marker:
-#     def __init__(self, name: str, color: str, year: int, price: int) -> None:
-#         self.name = name
-#         self.color = color
-#         self.year = year
-#         self.price = price
-
-
-# class Invoice:
-#     def __init__(self, marker: Marker, quantity: int) -> None:
-#         self.marker = marker
-#         self.quantity = quantity
-
-#     # Calculate Total
-#     def calculate_total(self):
-#         return self.marker.price * self.quantity
-
-#     def print_invoice(self):
-#         pass
-
-#     def save_to_db(self):
-#         pass
-
-
-# marker1 = Marker(name="marker", color="red", year=1996, price=2)
-# marker2 = Marker(name="marker", color="red", year=1996, price=6)
-
-# invoice1 = Invoice(marker=marker1, quantity=2)
-# invoice2 = Invoice(marker=marker2, quantity=2)
-
-# print(invoice1.calculate_total())
-# print(invoice2.calculate_total())
-# ------------------------------------------------------------
-
-# GOOD
+"""
+S: Single Responsibility Principle
+A class should have only one reason to change.
+"""
 
 
 class Marker:
@@ -46,15 +12,47 @@ class Marker:
         self.price = price
 
     def __repr__(self) -> str:
-        return f"Marker(name={self.name!r}, color={self.color!r}, year={self.year}, price={self.price})"
+        return (
+            f"Marker(name={self.name!r}, color={self.color!r}, "
+            f"year={self.year}, price={self.price})"
+        )
 
 
+# ---------------------------------------------------------------
+# BAD: violates SRP
+# BadInvoice has 3 reasons to change:
+#   1. calculate_total -> business logic (tax, discount rules)
+#   2. print_invoice   -> presentation (print format)
+#   3. save_to_db      -> persistence (database change)
+# ---------------------------------------------------------------
+class BadInvoice:
+    def __init__(self, marker: Marker, quantity: int) -> None:
+        self.marker = marker
+        self.quantity = quantity
+
+    def calculate_total(self) -> int:
+        return self.marker.price * self.quantity
+
+    def print_invoice(self) -> None:
+        print("Printing invoice...")
+
+    def save_to_db(self) -> None:
+        print("Saving to database...")
+
+
+# ---------------------------------------------------------------
+# GOOD: each class has one responsibility
+#   Marker         -> holds product data
+#   Invoice        -> holds invoice data + calculates total
+#   InvoicePrinter -> prints the invoice
+#   InvoiceDao     -> saves the invoice to the database
+# ---------------------------------------------------------------
 class Invoice:
     def __init__(self, marker: Marker, quantity: int) -> None:
         self.marker = marker
         self.quantity = quantity
 
-    def calculate_total(self):
+    def calculate_total(self) -> int:
         return self.marker.price * self.quantity
 
 
@@ -62,7 +60,7 @@ class InvoicePrinter:
     def __init__(self, invoice: Invoice) -> None:
         self.invoice = invoice
 
-    def print_invoice(self):
+    def print_invoice(self) -> None:
         print("----- Invoice -----")
         print("Marker:", self.invoice.marker.name)
         print("Color:", self.invoice.marker.color)
@@ -76,29 +74,23 @@ class InvoiceDao:
     def __init__(self, invoice: Invoice) -> None:
         self.invoice = invoice
 
-    def save_to_db(self):
+    def save_to_db(self) -> None:
         print("Invoice saved to database")
 
 
-marker1 = Marker("marker11111", "red", 1996, 2)
-marker2 = Marker("marker22222", "red", 1996, 6)
+if __name__ == "__main__":
+    marker1 = Marker("marker1", "red", 1996, 2)
+    marker2 = Marker("marker2", "red", 1996, 6)
 
-invoice1 = Invoice(marker1, 4)
-invoice2 = Invoice(marker2, 2)
+    invoice1 = Invoice(marker1, 4)
+    invoice2 = Invoice(marker2, 2)
 
-printer1 = InvoicePrinter(invoice1)
-printer2 = InvoicePrinter(invoice2)
+    print(marker1)
+    print(invoice1.calculate_total())
+    print(invoice2.calculate_total())
 
-print(invoice1.calculate_total())
-print(invoice2.calculate_total())
-print(invoice1.marker.name)
+    InvoicePrinter(invoice1).print_invoice()
+    InvoicePrinter(invoice2).print_invoice()
 
-
-printer1.print_invoice()
-printer2.print_invoice()
-
-dao1 = InvoiceDao(invoice1)
-dao2 = InvoiceDao(invoice2)
-
-dao1.save_to_db()
-dao2.save_to_db()
+    InvoiceDao(invoice1).save_to_db()
+    InvoiceDao(invoice2).save_to_db()
